@@ -1,3 +1,28 @@
 node_modules
 npm-debug.log
 .env
+
+
+
+deploy:
+    name: Deploy to Azure VM
+    runs-on: ubuntu-latest
+    needs: push-image
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.AZURE_VM_IP }}
+          username: ${{ secrets.AZURE_VM_USER }}
+          key: ${{ secrets.AZURE_SSH_KEY }}
+          script: |
+            docker pull ${{ secrets.DOCKER_USERNAME }}/secure-cicd-app:${{ github.sha }}
+
+            docker stop app || true
+            docker rm app || true
+
+            docker run -d \
+              --name app \
+              -p 8080:8080 \
+              ${{ secrets.DOCKER_USERNAME }}/secure-cicd-app:${{ github.sha }}
